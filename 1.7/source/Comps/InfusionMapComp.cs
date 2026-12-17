@@ -89,8 +89,8 @@ namespace Infusion
                     infusionGameComp.RemoveAegisItem(item2);
                 }
             }
-            List<TemporaryAlly> temporaryAlliesToRemove = new List<TemporaryAlly>();
-            foreach (TemporaryAlly item in temporaryAlliesToRemove)
+            var temporaryAlliesToRemove = new List<TemporaryAlly>();
+            foreach (TemporaryAlly item in tempAllies)
             {
                 if (item.pawn.DestroyedOrNull() || item.source.DestroyedOrNull())
                 {
