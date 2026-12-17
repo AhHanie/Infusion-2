@@ -608,9 +608,10 @@ namespace Infusion
 
         public InfusionDef TryGetInfusionDefWithTag(InfusionTags tag)
         {
+            string tagString = InfusionTagsHelper.ConvertToString(tag);
             foreach (InfusionDef infusion in infusions)
             {
-                if (infusion.tags.Contains(InfusionTagsHelper.ConvertToString(tag)))
+                if (infusion.tags.Contains(tagString))
                 {
                     return infusion;
                 }
@@ -620,9 +621,10 @@ namespace Infusion
 
         public bool ContainsTag(InfusionTags tag)
         {
+            string tagString = InfusionTagsHelper.ConvertToString(tag);
             foreach (InfusionDef infusion in infusions)
             {
-                if (infusion.tags.Contains(InfusionTagsHelper.ConvertToString(tag)))
+                if (infusion.tags.Contains(tagString))
                 {
                     return true;
                 }
