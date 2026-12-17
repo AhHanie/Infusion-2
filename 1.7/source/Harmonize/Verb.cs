@@ -50,12 +50,9 @@ public static class VerbPatches
                     localTargetInfo.Thing,
                     __instance
                 );
-                VerbCastedRecord verbCastedRecord = null;
-                verbCastedRecord = (
-                    (!flag)
-                        ? ((VerbCastedRecord)new VerbCastedRecordRanged(data))
-                        : ((VerbCastedRecord)new VerbCastedRecordMelee(data))
-                );
+                VerbCastedRecord verbCastedRecord = !flag
+                    ? new VerbCastedRecordRanged(data)
+                    : new VerbCastedRecordMelee(data);
                 item.AfterAttack(verbCastedRecord);
             }
         }
