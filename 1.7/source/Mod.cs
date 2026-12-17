@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using HarmonyLib;
 using Infusion;
 using RimWorld;
@@ -40,7 +41,7 @@ public class ModBase : Mod
             Settings.statsGlobalMultiplier.Value = 1.0f;
             WriteSettings();
         }
-        instance.PatchAll();
+        instance.PatchAll(Assembly.GetCallingAssembly());
         Inject();
         Infusion.Harmonize.StatWorker.PopulateStatsEligibilityMap();
         Constants.Init();
@@ -88,9 +89,8 @@ public class ModBase : Mod
     private static void InitCompat()
     {
         Type[] types = typeof(ModBase).Assembly.GetTypes();
-        for (int i = 0; i < types.Length; i++)
+        foreach (var type in types)
         {
-            Type type = types[i];
             if (type == null || type.IsAbstract || !typeof(ModCompat).IsAssignableFrom(type))
             {
                 continue;

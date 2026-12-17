@@ -1,93 +1,110 @@
-﻿using HarmonyLib;
-using RimWorld;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using UnityEngine.Profiling;
-using Verse;
+﻿using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using HarmonyLib;
 using Infusion.Comps;
+using RimWorld;
+using Verse;
 
-namespace Infusion.Harmonize
+namespace Infusion.Harmonize;
+
+public static class VerbPatches
 {
-    public static class VerbPatches
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "burstShotsLeft")]
+    private static extern int GetBurstShotsLeft(Verb obj);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "currentTarget")]
+    private static extern LocalTargetInfo GetCurrentTarget(Verb obj);
+
+    [HarmonyPatch(typeof(Verb), "TryCastNextBurstShot")]
+    public static class TryCastNextBurstShot
     {
-        [HarmonyPatch(typeof(Verb), "TryCastNextBurstShot")]
-        public static class TryCastNextBurstShot
+        public static void Postfix(Verb __instance)
         {
-            public static void Postfix(Verb __instance)
+            if (GetBurstShotsLeft(__instance) != 0)
             {
-                if (__instance.burstShotsLeft != 0)
-                {
-                    return;
-                }
-
-                ClearUnstableBurstProjectileCache(__instance);
-
-                LocalTargetInfo localTargetInfo = __instance.currentTarget;
-                CompEquippable equipmentCompSource = __instance.EquipmentCompSource;
-                if (equipmentCompSource?.parent == null)
-                {
-                    return;
-                }
-                (List<OnHitWorker>, CompInfusion)? tuple = CompInfusionExtensions.ForOnHitWorkers(equipmentCompSource.parent);
-                if (!tuple.HasValue)
-                {
-                    return;
-                }
-                var (list, compInfusion) = tuple.Value;
-                foreach (OnHitWorker item in list)
-                {
-                    bool flag = __instance.GetType().IsSubclassOf(typeof(Verb_MeleeAttack));
-                    VerbRecordData data = new VerbRecordData(0f, compInfusion.parent, localTargetInfo.Thing, __instance);
-                    VerbCastedRecord verbCastedRecord = null;
-                    verbCastedRecord = ((!flag) ? ((VerbCastedRecord)new VerbCastedRecordRanged(data)) : ((VerbCastedRecord)new VerbCastedRecordMelee(data)));
-                    item.AfterAttack(verbCastedRecord);
-                }
+                return;
             }
 
-            private static void ClearUnstableBurstProjectileCache(Verb verb)
+            ClearUnstableBurstProjectileCache(__instance);
+
+            LocalTargetInfo localTargetInfo = GetCurrentTarget(__instance);
+            CompEquippable equipmentCompSource = __instance.EquipmentCompSource;
+            if (equipmentCompSource?.parent == null)
             {
-                if (!(verb is Verb_LaunchProjectile))
-                {
-                    return;
-                }
-
-                ThingWithComps equipmentSource = verb.EquipmentSource;
-
-                if (equipmentSource == null)
-                {
-                    return;
-                }
-
-                Current.Game.GetComponent<GameComponent_Infusion>().ClearUnstableBurstProjectile(equipmentSource);
+                return;
+            }
+            (List<OnHitWorker>, CompInfusion)? tuple = CompInfusionExtensions.ForOnHitWorkers(
+                equipmentCompSource.parent
+            );
+            if (!tuple.HasValue)
+            {
+                return;
+            }
+            var (list, compInfusion) = tuple.Value;
+            foreach (OnHitWorker item in list)
+            {
+                bool flag = __instance.GetType().IsSubclassOf(typeof(Verb_MeleeAttack));
+                VerbRecordData data = new VerbRecordData(
+                    0f,
+                    compInfusion.parent,
+                    localTargetInfo.Thing,
+                    __instance
+                );
+                VerbCastedRecord verbCastedRecord = !flag
+                    ? new VerbCastedRecordRanged(data)
+                    : new VerbCastedRecordMelee(data);
+                item.AfterAttack(verbCastedRecord);
             }
         }
 
-        [HarmonyPatch(typeof(Verb), "BurstShotCount", MethodType.Getter)]
-        public static class BurstShotCount
+        private static void ClearUnstableBurstProjectileCache(Verb verb)
         {
-            public static void Postfix(Verb __instance, ref int __result)
+            if (verb is not Verb_LaunchProjectile)
             {
-                if (__instance.EquipmentSource == null)
-                {
-                    return;
-                }
-
-                CompInfusion comp = __instance.EquipmentSource.TryGetComp<CompInfusion>();
-
-                if (comp == null)
-                {
-                    return;
-                }
-
-                InfusionDef barrageInfusion = comp.TryGetInfusionDefWithTag(InfusionTags.BARRAGE);
-                if (barrageInfusion == null)
-                {
-                    return;
-                }
-                __result = (int)(__result * barrageInfusion.keyedFloats[KeyedDataHelper.ConvertToString(KeyedData.BARRAGE_BURSTCOUNT_MULTIPLIER)]);
+                return;
             }
+
+            var equipmentSource = verb.EquipmentSource;
+
+            if (equipmentSource == null)
+            {
+                return;
+            }
+
+            Current
+                .Game.GetComponent<GameComponent_Infusion>()
+                .ClearUnstableBurstProjectile(equipmentSource);
+        }
+    }
+
+    [HarmonyPatch(typeof(Verb), "BurstShotCount", MethodType.Getter)]
+    public static class BurstShotCount
+    {
+        public static void Postfix(Verb __instance, ref int __result)
+        {
+            if (__instance.EquipmentSource == null)
+            {
+                return;
+            }
+
+            CompInfusion comp = __instance.EquipmentSource.TryGetComp<CompInfusion>();
+
+            if (comp == null)
+            {
+                return;
+            }
+
+            InfusionDef barrageInfusion = comp.TryGetInfusionDefWithTag(InfusionTags.BARRAGE);
+            if (barrageInfusion == null)
+            {
+                return;
+            }
+            __result = (int)(
+                __result
+                * barrageInfusion.keyedFloats[
+                    KeyedDataHelper.ConvertToString(KeyedData.BARRAGE_BURSTCOUNT_MULTIPLIER)
+                ]
+            );
         }
     }
 }

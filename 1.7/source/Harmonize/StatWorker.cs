@@ -1,6 +1,5 @@
 ﻿using HarmonyLib;
 using RimWorld;
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -46,7 +45,7 @@ namespace Infusion.Harmonize
             // Add apparels
             if (pawn.apparel?.WornApparel != null)
             {
-                things.AddRange(pawn.apparel.WornApparel.Cast<Thing>());
+                things.AddRange(pawn.apparel.WornApparel);
             }
 
             // Add equipment
@@ -57,7 +56,7 @@ namespace Infusion.Harmonize
 
             if (pawn.equipment?.AllEquipmentListForReading != null)
             {
-                things.AddRange(pawn.equipment.AllEquipmentListForReading.Cast<Thing>());
+                things.AddRange(pawn.equipment.AllEquipmentListForReading);
             }
 
             return things;
@@ -115,7 +114,7 @@ namespace Infusion.Harmonize
                     }
                     if (pawn.equipment?.AllEquipmentListForReading != null)
                     {
-                        equipments.AddRange(pawn.equipment.AllEquipmentListForReading.Cast<Thing>());
+                        equipments.AddRange(pawn.equipment.AllEquipmentListForReading);
                     }
                     thingsToConsider = equipments;
                 }
